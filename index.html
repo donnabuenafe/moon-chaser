@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moon Chaser: Camarines Sur</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --highlight: #facc15;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 { font-size: 2rem; margin-bottom: 5px; background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        p.subtitle { color: var(--text-secondary); font-size: 0.9rem; }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .main-status {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .moon-visual {
+            width: 100px;
+            height: 100px;
+            background: #333;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            position: relative;
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+
+        .moon-shadow {
+            position: absolute;
+            top: 0; bottom: 0; left: 0; right: 0;
+            border-radius: 50%;
+            background: #000;
+            opacity: 0.8;
+            transition: transform 0.5s ease;
+        }
+
+        .status-text { font-size: 1.5rem; font-weight: bold; margin-bottom: 8px; }
+        .sub-status { color: var(--text-secondary); }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .data-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .data-label { color: var(--text-secondary); font-size: 0.8rem; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .data-value { font-size: 1.1rem; font-weight: 600; color: var(--accent); }
+
+        .forecast-list {
+            list-style: none;
+        }
+
+        .forecast-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .forecast-item:last-child { border-bottom: none; }
+
+        .time-slot { font-weight: 600; }
+        .condition { font-size: 0.9rem; }
+        
+        .condition.good { color: var(--success); }
+        .condition.ok { color: var(--highlight); }
+        .condition.bad { color: var(--danger); }
+
+        button.location-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            transition: opacity 0.2s;
+        }
+        button.location-btn:hover { opacity: 0.9; }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Moon Chaser</h1>
+        <p class="subtitle">Visibility Tracker for Camarines Sur</p>
+    </header>
+
+    <div class="card main-status">
+        <div class="moon-visual" id="moonIcon">
+            <div class="moon-shadow" id="moonShadow" style="transform: translateX(50%);"></div>
+        </div>
+        <div class="status-text" id="visibilityStatus">Calculating...</div>
+        <div class="sub-status" id="cloudStatus">Fetching cloud data...</div>
+    </div>
+
+    <div class="card">
+        <div class="data-grid">
+            <div class="data-item">
+                <div class="data-label">Moonrise</div>
+                <div class="data-value" id="moonRise">--:--</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">Moonset</div>
+                <div class="data-value" id="moonSet">--:--</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">Phase</div>
+                <div class="data-value" id="moonPhase">--</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">Illumination</div>
+                <div class="data-value" id="moonIllum">--%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom: 15px;">Next 24h Viewing Opportunities</h3>
+        <ul class="forecast-list" id="forecastList">
+            <li class="forecast-item" style="justify-content: center; color: var(--text-secondary);">Loading forecast...</li>
+        </ul>
+    </div>
+
+    <button class="location-btn" onclick="getLocation()">
+        <span id="btnText">Use My Current Location</span>
+    </button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+
+<script>
+    // Default: Camarines Sur Coordinates
+    let currentLat = 13.44;
+    let currentLon = 123.41; 
+    
+    const statusEl = document.getElementById('visibilityStatus');
+    const cloudEl = document.getElementById('cloudStatus');
+    const forecastList = document.getElementById('forecastList');
+    
+    // Initialize App
+    window.addEventListener('load', () => {
+        updateData(currentLat, currentLon);
+    });
+
+    function getLocation() {
+        const btn = document.getElementById('btnText');
+        btn.innerHTML = '<div class="loader"></div> Locating...';
+        
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLat = position.coords.latitude;
+                    currentLon = position.coords.longitude;
+                    btn.innerText = "Location Updated!";
+                    document.querySelector('.subtitle').innerText = "Visibility Tracker (Current Location)";
+                    updateData(currentLat, currentLon);
+                    setTimeout(() => btn.innerText = "Use My Current Location", 2000);
+                },
+                (error) => {
+                    alert("Could not get location. Using Camarines Sur defaults.");
+                    btn.innerText = "Use My Current Location";
+                }
+            );
+        } else {
+            alert("Geolocation is not supported by this browser.");
+            btn.innerText = "Use My Current Location";
+        }
+    }
+
+    async function updateData(lat, lon) {
+        const now = new Date();
+        
+        // 1. Calculate Astronomical Data (using SunCalc)
+        const times = SunCalc.getMoonTimes(now, lat, lon);
+        const illumination = SunCalc.getMoonIllumination(now);
+        const sunTimes = SunCalc.getTimes(now, lat, lon);
+
+        // Update UI Text
+        document.getElementById('moonPhase').innerText = getPhaseName(illumination.phase);
+        document.getElementById('moonIllum').innerText = Math.round(illumination.fraction * 100) + '%';
+        
+        const riseTime = times.rise ? times.rise.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Not today';
+        const setTime = times.set ? times.set.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Not today';
+        
+        document.getElementById('moonRise').innerText = riseTime;
+        document.getElementById('moonSet').innerText = setTime;
+
+        // Visual Moon Logic (Simple approximation for CSS)
+        // Phase goes 0 (New) -> 0.25 (1st Q) -> 0.5 (Full) -> 0.75 (3rd Q) -> 1.0 (New)
+        // We translate this to CSS translate percentage
+        const phase = illumination.phase;
+        const shadow = document.getElementById('moonShadow');
+        let translateVal = 0;
+        
+        // This is a stylistic approximation
+        if(phase <= 0.5) {
+            // Waxing: Shadow moves right to reveal
+            translateVal = -100 + (phase * 200); 
+        } else {
+            // Waning
+            translateVal = (phase - 0.5) * 200;
+        }
+        // Simplified visual style for the "shadow"
+        // For a real accurate moon render we'd need canvas, but this works for a "chaser" UI
+        if(phase > 0.45 && phase < 0.55) {
+             // Full Moonish
+             shadow.style.backgroundColor = "transparent";
+        } else if (phase < 0.05 || phase > 0.95) {
+            // New Moonish
+            shadow.style.backgroundColor = "#0f172a";
+            shadow.style.transform = "translateX(0)";
+        }
+
+        // 2. Fetch Weather Data (Cloud Cover)
+        // Using Open-Meteo free API
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=cloud_cover,visibility&timezone=auto&forecast_days=2`;
+
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            processForecast(data, times, sunTimes);
+        } catch (error) {
+            console.error(error);
+            cloudEl.innerText = "Weather data unavailable (Offline?)";
+            statusEl.innerText = "Check Sky Manually";
+        }
+    }
+
+    function processForecast(weatherData, moonTimes, sunTimes) {
+        const hourly = weatherData.hourly;
+        const now = new Date();
+        const currentHourIndex = hourly.time.findIndex(t => new Date(t) >= now);
+
+        // Get current cloud cover
+        const currentClouds = hourly.cloud_cover[currentHourIndex];
+        
+        // Determine general status
+        let statusMsg = "";
+        let colorClass = "";
+        
+        const isMoonUp = moonTimes.rise < moonTimes.set 
+            ? (now >= moonTimes.rise && now <= moonTimes.set) 
+            : (now >= moonTimes.rise || now <= moonTimes.set); // Crossing midnight logic simplified
+
+        if (currentClouds < 30 && isMoonUp) {
+            statusMsg = "Clear View!";
+            cloudEl.innerText = `Moon is up & Clouds are low (${currentClouds}%)`;
+            statusEl.style.color = "var(--success)";
+        } else if (currentClouds < 30 && !isMoonUp) {
+            statusMsg = "Clear Sky, Moon Down";
+            cloudEl.innerText = `Sky is clear (${currentClouds}%), but moon is below horizon.`;
+            statusEl.style.color = "var(--text-secondary)";
+        } else if (currentClouds >= 30 && currentClouds < 70) {
+            statusMsg = "Partly Cloudy";
+            cloudEl.innerText = `Moon might be obscured (${currentClouds}% coverage).`;
+            statusEl.style.color = "var(--highlight)";
+        } else {
+            statusMsg = "Not Visible";
+            cloudEl.innerText = `Too cloudy (${currentClouds}% coverage).`;
+            statusEl.style.color = "var(--danger)";
+        }
+        statusEl.innerText = statusMsg;
+
+        // Generate Forecast List
+        let listHtml = "";
+        // Check next 12 hours
+        for(let i = currentHourIndex; i < currentHourIndex + 12; i++) {
+            if(!hourly.time[i]) break;
+            
+            const timeObj = new Date(hourly.time[i]);
+            const clouds = hourly.cloud_cover[i];
+            
+            // Check if moon is up at this specific hour
+            // We use a simplified check here reusing the day's rise/set
+            // For rigorous accuracy we'd recalculate moon position per hour, but this is heavy.
+            // Simplified: 
+            const moonPos = SunCalc.getMoonPosition(timeObj, currentLat, currentLon);
+            const isUp = moonPos.altitude > 0; // Altitude > 0 means above horizon
+            
+            // Check if it's dark (Sun altitude < -6 degrees for civil twilight)
+            const sunPos = SunCalc.getPosition(timeObj, currentLat, currentLon);
+            const isDark = sunPos.altitude < -0.1; 
+
+            if(isUp && isDark) {
+                // It is night and moon is up
+                let condition = "";
+                let quality = "";
+                
+                if(clouds < 20) { condition = "Excellent"; quality = "good"; }
+                else if(clouds < 50) { condition = "Good"; quality = "good"; }
+                else if(clouds < 80) { condition = "Fair"; quality = "ok"; }
+                else { condition = "Poor"; quality = "bad"; }
+
+                listHtml += `
+                    <li class="forecast-item">
+                        <span class="time-slot">${timeObj.getHours()}:00</span>
+                        <span>${clouds}% Clouds</span>
+                        <span class="condition ${quality}">${condition}</span>
+                    </li>
+                `;
+            }
+        }
+
+        if(listHtml === "") {
+            forecastList.innerHTML = `<li class="forecast-item" style="justify-content:center">No clear viewing windows in the next 12h.</li>`;
+        } else {
+            forecastList.innerHTML = listHtml;
+        }
+    }
+
+    function getPhaseName(phase) {
+        // Phase is 0 to 1
+        if (phase === 0 || phase === 1) return "New Moon";
+        if (phase < 0.25) return "Waxing Crescent";
+        if (phase === 0.25) return "First Quarter";
+        if (phase < 0.5) return "Waxing Gibbous";
+        if (phase === 0.5) return "Full Moon";
+        if (phase < 0.75) return "Waning Gibbous";
+        if (phase === 0.75) return "Last Quarter";
+        return "Waning Crescent";
+    }
+</script>
+
+</body>
+</html>
